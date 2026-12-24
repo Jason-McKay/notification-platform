@@ -52,8 +52,9 @@ Most of these cost real time on the way in.
   port as well. Read from the Boot 4.1.1 jars; it is why ADR 0007 is a token and not a port.
 - **Boot's Kafka metrics bind only to the factories Boot builds.** `KafkaMetricsAutoConfiguration`
   adds its Micrometer listeners through factory customizers, which a factory declared by hand
-  never sees. The worker's consumers use Boot's factory and report `kafka_consumer_*`; both
-  apps' producer factories are their own (`KafkaProducerConfig`), so no `kafka_producer_*`.
+  never sees. The worker's consumers use Boot's factory and report `kafka_consumer_*`. Both
+  apps' producer factories are their own (`KafkaProducerConfig`), so each registers a
+  `MicrometerProducerListener` or `kafka_producer_*` never appears.
 - **Kafka reports each topic twice in the consumer metrics**, as `notification.requested`
   and `notification_requested`, so a `sum by (topic)` over every series counts the lag
   twice. The dashboard and the lag alert match the dotted form only
