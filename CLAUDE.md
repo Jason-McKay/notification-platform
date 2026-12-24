@@ -64,6 +64,7 @@ Maven wrapper (`./mvnw` in Bash, `.\mvnw.cmd` in PowerShell), from the repo root
 ./mvnw clean install                        # all modules
 ./mvnw test                                 # unit only (surefire), no Docker
 ./mvnw verify                               # unit + *IT (failsafe, Testcontainers -> needs Docker)
+./mvnw dependency-check:aggregate           # OWASP, on demand (needs nvd.api.key)
 ./mvnw -pl notification-api -am test        # one module, building what it depends on
 ./mvnw -pl notification-api spring-boot:run
 docker compose up --build                   # whole stack: kafka, redis, mysql, both apps, prometheus, grafana
@@ -86,6 +87,8 @@ first. Works in IntelliJ's HTTP Client and VS Code's REST Client.
 
 CI (`.github/workflows/ci.yml`) runs `./mvnw -B verify` on push/PR — `verify`, not `test`,
 because the ITs are what cover the wiring between the two deployables.
+`.github/workflows/security.yml` runs the OWASP gate weekly and on demand (needs the
+`NVD_API_KEY` repo secret).
 
 ### Testing notes
 
@@ -103,7 +106,9 @@ Rules, with the reasons in `docs/testing.md`:
   `NotificationReadIT` (the read api against real MySQL), `DeliveryRecorderTest`
   (transitions), `DeliveryStatusTest` (names fit the columns), `EmailNotificationSenderTest`
   (GreenMail inside the test JVM), `EventIdsTest` (the derivation cannot drift),
-  `KafkaProducerConfigTest` (acks and idempotence cannot be weakened), `IngressMetricsTest`
+  `KafkaProducerConfigTest` (acks and idempotence cannot be weakened, and the Micrometer
+  producer listener is bound), `KafkaTopicConfigTest` (the worker declares the DLT with the
+  main topic's partition count), `IngressMetricsTest`
   and `DeliveryMetricsTest` (every series exists at zero, the dispatch histogram is published),
   `alerts.test.yml` (promtool rule tests).
 - **CI's `observability` job runs promtool** (`check config --syntax-only`, `check rules`,
@@ -154,7 +159,8 @@ Rules, with the reasons in `docs/gotchas.md`:
 - **`management.server.port` moves every actuator endpoint and reuses the main security
   chain**, so it cannot open one endpoint on an internal port (ADR 0007).
 - **Boot's Kafka metrics bind only to factories Boot builds**: consumer metrics, lag
-  included, bind on the worker; neither app's own producer factory reports any.
+  included, bind on the worker. Both apps register `MicrometerProducerListener` on their
+  own producer factories so `kafka_producer_*` still appears.
 - **Kafka tags each topic twice** (`notification.requested`, `notification_requested`): match
   the dotted form in PromQL or lag sums double.
 - **`spring-boot-starter-mail-test` ships no mail server.** The tests use GreenMail 2.x,
@@ -184,8 +190,8 @@ Each is a line here; why it is open, and what closing it would take, is in `docs
 - A `@DltHandler` that throws sends the record back to the DLT. Left alone.
 - **Scraping is solved inside compose only**: a sidecar refreshes a dev token (which also
   carries the write scope). A real deployment needs a scrape credential from the IdP.
-- No Kafka producer metrics, lag only as the worker's client reports it, no Alertmanager, and
-  a Redis failure before the publish is counted by no ingress outcome.
+- Lag only as the worker's client reports it, no Alertmanager, and a Redis failure before
+  the publish is counted by no ingress outcome.
 - Rows parked before RETRYING/DEAD_LETTERED still read `FAILED`, and the new states are
   one-way: a rollback maps them back by hand first (the SQL is in ADR 0005).
 - Only the main topic and the DLT are declared as beans; retry topics are created on demand.
@@ -195,11 +201,10 @@ Each is a line here; why it is open, and what closing it would take, is in `docs
   is absorbed but answered `duplicate=false`, and keys are not scoped to the client (ADR 0006).
 - **A 5xx from the POST means "not confirmed", not "not sent"**: retry under the same key. A
   different body under a reused key is not detected.
-- **`notification.requested` is a `NewTopic` bean in both apps**, at 3 partitions (the worker
-  ITs' `@EmbeddedKafka` matches). **The DLT is still declared only by the api** — a residual
-  race.
-- OWASP Dependency-Check is not wired in; add it with the `dep-audit` skill (needs the
-  `NVD_API_KEY` secret) once the dependency set settles.
+- **`notification.requested` and `notification.requested-dlt` are `NewTopic` beans in both
+  apps**, at 3 partitions (the worker ITs' `@EmbeddedKafka` matches).
+- OWASP Dependency-Check is wired in (`dependency-check:aggregate`, weekly in
+  `security.yml`); it needs the `NVD_API_KEY` secret and is not bound to `verify`.
 - **The remote is public**: `origin` is github.com/Jason-McKay/notification-platform.
   Pushing still needs an explicit go-ahead, and whatever is committed is published, so no
   secrets or absolute local paths. The credentials in `application.properties` are dev-only

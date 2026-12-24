@@ -9,10 +9,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.MicrometerProducerListener;
 import org.springframework.kafka.support.serializer.DelegatingByTypeSerializer;
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 
 import com.notification.platform.common.event.NotificationRequested;
+
+import io.micrometer.core.instrument.MeterRegistry;
 
 /**
  * The producer the retry and dead-letter machinery publishes with.
@@ -37,7 +40,8 @@ import com.notification.platform.common.event.NotificationRequested;
 public class KafkaProducerConfig {
 
   @Bean
-  public KafkaTemplate<String, Object> kafkaTemplate(KafkaProperties properties) {
+  public KafkaTemplate<String, Object> kafkaTemplate(
+      KafkaProperties properties, MeterRegistry meterRegistry) {
     JacksonJsonSerializer<Object> jsonSerializer = new JacksonJsonSerializer<>();
     // Same as the api: no class name travels on the wire.
     jsonSerializer.setAddTypeInfo(false);
@@ -47,7 +51,11 @@ public class KafkaProducerConfig {
         NotificationRequested.class, jsonSerializer));
 
     Map<String, Object> props = properties.buildProducerProperties();
-    return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(
-        props, new StringSerializer(), valueSerializer));
+    DefaultKafkaProducerFactory<String, Object> factory = new DefaultKafkaProducerFactory<>(
+        props, new StringSerializer(), valueSerializer);
+    // Boot binds Kafka metrics only to the factories it builds. This one is ours, so the
+    // Micrometer listener has to be registered here or kafka_producer_* never appears.
+    factory.addListener(new MicrometerProducerListener<>(meterRegistry));
+    return new KafkaTemplate<>(factory);
   }
 }

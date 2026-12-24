@@ -55,7 +55,10 @@ text below says "this file", it means `CLAUDE.md` as it stood when the passage w
   there is one row (keeping the first `requestedAt`), one attempt and one SMTP message.
   `NotificationIngressServiceTest` covers each branch with mocks, `EventIdsTest` pins the
   derivation against RFC 9562's vector and a golden value with a non-ASCII key, and
-  `KafkaProducerConfigTest` pins that no property can weaken `acks=all` or idempotence.
+  `KafkaProducerConfigTest` pins that no property can weaken `acks=all` or idempotence, and
+  that each producer factory carries a `MicrometerProducerListener`.
+  `KafkaTopicConfigTest` pins that the worker declares `notification.requested-dlt` with the
+  configured partition count.
 - Keep the surefire/failsafe `-Dapi.version=1.44` argLine in the root pom. docker-java
   defaults to a Docker API version below the minimum Docker Engine 29+ enforces, and the
   failure is the misleading "Could not find a valid Docker environment".

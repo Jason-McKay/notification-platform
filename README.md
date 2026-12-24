@@ -1,11 +1,22 @@
 # Notification Platform
 
+[![CI](https://github.com/Jason-McKay/notification-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Jason-McKay/notification-platform/actions/workflows/ci.yml)
+[![Security (OWASP)](https://github.com/Jason-McKay/notification-platform/actions/workflows/security.yml/badge.svg)](https://github.com/Jason-McKay/notification-platform/actions/workflows/security.yml)
+
 An event-driven notification system: an HTTP ingress accepts requests, publishes them to
 Kafka, and a worker consumes, dispatches and records them.
 
 Spring Boot 4.1 / Java 21 / Kafka / Redis / MySQL, as a Maven multi-module build. It is
 deliberately a *platform* rather than a service: two deployables that scale and fail for
 different reasons, which is the point of the exercise.
+
+## Messaging suite
+
+- [`notification-platform`](https://github.com/Jason-McKay/notification-platform) — Event-driven notification backend (Spring Boot, Kafka, Redis, MySQL, Prometheus/Grafana) *(this repo)*
+- [`notification-dashboard-ui`](https://github.com/Jason-McKay/notification-dashboard-ui) — Angular dashboard for monitoring and replaying notifications
+- [`message-inspector`](https://github.com/Jason-McKay/message-inspector) — Kafka/Redis message inspection service with an MCP server
+- [`message-inspector-ui`](https://github.com/Jason-McKay/message-inspector-ui) — Angular UI for browsing, filtering, and replaying messages
+- [`messaging-triage-assistant`](https://github.com/Jason-McKay/messaging-triage-assistant) — Read-only Spring AI + Ollama + MCP assistant that explains failed messages across both backends
 
 ## Modules
 
@@ -144,6 +155,11 @@ management port, and what a real deployment needs instead.
 ./mvnw test              # unit tests, no Docker needed
 ./mvnw verify            # unit + *IT integration tests (needs Docker)
 ```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `./mvnw -B verify` on
+every push and pull request to `main`. The OWASP Dependency-Check gate runs weekly and on
+demand via [`.github/workflows/security.yml`](.github/workflows/security.yml) and needs
+the `NVD_API_KEY` repository secret.
 
 ## Design decisions
 

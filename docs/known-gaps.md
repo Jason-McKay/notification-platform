@@ -37,11 +37,11 @@ text below says "this file", it means `CLAUDE.md` as it stood when the passage w
   `scrape-token` container that keeps a fresh dev token in a volume for Prometheus. A real
   deployment still needs a scrape credential from the IdP, ideally a read-only one: the
   compose token carries the write scope too, because there is one client credential.
-- Kafka producer metrics are bound in neither app. Boot's `KafkaMetricsAutoConfiguration`
+- Kafka producer metrics are bound in both apps. Boot's `KafkaMetricsAutoConfiguration`
   adds its Micrometer listener through customizers of the factories Boot builds, and both
-  apps build their own `DefaultKafkaProducerFactory` (`KafkaProducerConfig`). A
-  `MicrometerProducerListener` on each would bind them; the api's publish timer covers the
-  latency that matters meanwhile. Consumer metrics, lag included, do bind.
+  apps build their own `DefaultKafkaProducerFactory` (`KafkaProducerConfig`), so each
+  registers a `MicrometerProducerListener` by hand. Consumer metrics, lag included, still
+  bind through Boot.
 - Consumer lag is what the worker's own Kafka client reports for the partitions it holds, so
   a stopped worker reports none and the lag panel goes blank when lag is growing fastest.
   `NotificationTargetDown` covers that case; broker-side lag would need an exporter.
@@ -69,10 +69,9 @@ text below says "this file", it means `CLAUDE.md` as it stood when the passage w
   one-partition auto-created topic and kept consuming partition 0 alone until
   `metadata.max.age.ms` (5 minutes) expired, stranding events keyed onto the other partitions
   (seen on a compose run on 2026-08-30). The worker ITs run `@EmbeddedKafka` at 3 partitions
-  to match. **The DLT is still declared only by the api**, so the same race remains possible
-  for `notification.requested-dlt` in principle; it is a narrower window (the DLT is not on
-  the consume path and is created by the worker's `@RetryableTopic` machinery), left as a
-  residual gap.
+  to match. **The DLT race is closed the same way:** `notification.requested-dlt` is now a
+  `NewTopic` bean in the worker as well as the api, with the same partition count, so the
+  recoverer never publishes onto a one-partition DLT created on first use.
 - **An `Idempotency-Key` names its event permanently, and globally** (ADR 0006). The event id
   is derived from the key alone, so a key reused after Redis's 24h TTL derives the original
   id: the worker absorbs it and the api answers 202 `duplicate=false`, and nothing is sent.
@@ -96,5 +95,8 @@ text below says "this file", it means `CLAUDE.md` as it stood when the passage w
   about a minute before the 5xx. The publish timer shows it: with the compose broker stopped
   (2026-11-03), its max read 60s and `publish_failed` counted about a minute after the
   request.
-- OWASP Dependency-Check is not wired in; add it with the `dep-audit` skill (needs the
-  `NVD_API_KEY` secret) once the dependency set settles.
+- OWASP Dependency-Check is wired in (`dependency-check-maven`, `failBuildOnCVSS` 7,
+  `dependency-check-suppressions.xml`). It is not bound to `verify`, so a local build
+  stays offline. `.github/workflows/security.yml` runs `dependency-check:aggregate`
+  weekly and on demand and needs the `NVD_API_KEY` repository secret. The first scan
+  has not been triaged yet, so the suppressions file is still a template.
