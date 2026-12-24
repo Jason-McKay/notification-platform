@@ -9,6 +9,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.MicrometerProducerListener;
+
+import io.micrometer.core.instrument.MeterRegistry;
 
 import com.notification.platform.common.event.NotificationRequested;
 
@@ -27,7 +30,7 @@ public class KafkaProducerConfig {
 
   @Bean
   public KafkaTemplate<String, NotificationRequested> notificationKafkaTemplate(
-      KafkaProperties properties) {
+      KafkaProperties properties, MeterRegistry meterRegistry) {
     Map<String, Object> config = new HashMap<>(properties.buildProducerProperties());
     // Set in code so no property can weaken them. acks=all because the api answers 202 only
     // once the broker has the event, and a weaker ack would be lying to the client.
@@ -39,6 +42,11 @@ public class KafkaProducerConfig {
     // send, which only the event id derived from the Idempotency-Key makes safe (ADR 0006).
     config.put(ProducerConfig.ACKS_CONFIG, "all");
     config.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
-    return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(config));
+    DefaultKafkaProducerFactory<String, NotificationRequested> factory =
+        new DefaultKafkaProducerFactory<>(config);
+    // Boot binds Kafka metrics only to the factories it builds. This one is ours, so the
+    // Micrometer listener has to be registered here or kafka_producer_* never appears.
+    factory.addListener(new MicrometerProducerListener<>(meterRegistry));
+    return new KafkaTemplate<>(factory);
   }
 }

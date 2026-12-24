@@ -6,9 +6,13 @@ import java.util.Map;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.MicrometerProducerListener;
 
 import com.notification.platform.common.event.NotificationRequested;
+
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,8 +29,7 @@ class KafkaProducerConfigTest {
     properties.getProducer().setAcks("1");
     properties.getProducer().getProperties().put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, "false");
 
-    KafkaTemplate<String, NotificationRequested> template =
-        new KafkaProducerConfig().notificationKafkaTemplate(properties);
+    KafkaTemplate<String, NotificationRequested> template = template(properties);
 
     Map<String, Object> config = template.getProducerFactory().getConfigurationProperties();
     assertThat(config)
@@ -39,10 +42,24 @@ class KafkaProducerConfigTest {
     KafkaProperties properties = new KafkaProperties();
     properties.setBootstrapServers(List.of("broker-1:9092"));
 
-    KafkaTemplate<String, NotificationRequested> template =
-        new KafkaProducerConfig().notificationKafkaTemplate(properties);
+    KafkaTemplate<String, NotificationRequested> template = template(properties);
 
     assertThat(template.getProducerFactory().getConfigurationProperties())
         .containsEntry(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, List.of("broker-1:9092"));
+  }
+
+  @Test
+  void bindsAMicrometerProducerListener() {
+    DefaultKafkaProducerFactory<?, ?> factory =
+        (DefaultKafkaProducerFactory<?, ?>) template(new KafkaProperties()).getProducerFactory();
+
+    assertThat(factory.getListeners())
+        .singleElement()
+        .isInstanceOf(MicrometerProducerListener.class);
+  }
+
+  private static KafkaTemplate<String, NotificationRequested> template(KafkaProperties properties) {
+    return new KafkaProducerConfig()
+        .notificationKafkaTemplate(properties, new SimpleMeterRegistry());
   }
 }
