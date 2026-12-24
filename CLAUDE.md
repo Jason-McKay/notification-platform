@@ -64,6 +64,7 @@ Maven wrapper (`./mvnw` in Bash, `.\mvnw.cmd` in PowerShell), from the repo root
 ./mvnw clean install                        # all modules
 ./mvnw test                                 # unit only (surefire), no Docker
 ./mvnw verify                               # unit + *IT (failsafe, Testcontainers -> needs Docker)
+./mvnw dependency-check:aggregate           # OWASP, on demand (needs nvd.api.key)
 ./mvnw -pl notification-api -am test        # one module, building what it depends on
 ./mvnw -pl notification-api spring-boot:run
 docker compose up --build                   # whole stack: kafka, redis, mysql, both apps, prometheus, grafana
@@ -86,6 +87,8 @@ first. Works in IntelliJ's HTTP Client and VS Code's REST Client.
 
 CI (`.github/workflows/ci.yml`) runs `./mvnw -B verify` on push/PR — `verify`, not `test`,
 because the ITs are what cover the wiring between the two deployables.
+`.github/workflows/security.yml` runs the OWASP gate weekly and on demand (needs the
+`NVD_API_KEY` repo secret).
 
 ### Testing notes
 
@@ -198,8 +201,8 @@ Each is a line here; why it is open, and what closing it would take, is in `docs
 - **`notification.requested` is a `NewTopic` bean in both apps**, at 3 partitions (the worker
   ITs' `@EmbeddedKafka` matches). **The DLT is still declared only by the api** — a residual
   race.
-- OWASP Dependency-Check is not wired in; add it with the `dep-audit` skill (needs the
-  `NVD_API_KEY` secret) once the dependency set settles.
+- OWASP Dependency-Check is wired in (`dependency-check:aggregate`, weekly in
+  `security.yml`); it needs the `NVD_API_KEY` secret and is not bound to `verify`.
 - **The remote is public**: `origin` is github.com/Jason-McKay/notification-platform.
   Pushing still needs an explicit go-ahead, and whatever is committed is published, so no
   secrets or absolute local paths. The credentials in `application.properties` are dev-only

@@ -96,5 +96,8 @@ text below says "this file", it means `CLAUDE.md` as it stood when the passage w
   about a minute before the 5xx. The publish timer shows it: with the compose broker stopped
   (2026-11-03), its max read 60s and `publish_failed` counted about a minute after the
   request.
-- OWASP Dependency-Check is not wired in; add it with the `dep-audit` skill (needs the
-  `NVD_API_KEY` secret) once the dependency set settles.
+- OWASP Dependency-Check is wired in (`dependency-check-maven`, `failBuildOnCVSS` 7,
+  `dependency-check-suppressions.xml`). It is not bound to `verify`, so a local build
+  stays offline. `.github/workflows/security.yml` runs `dependency-check:aggregate`
+  weekly and on demand and needs the `NVD_API_KEY` repository secret. The first scan
+  has not been triaged yet, so the suppressions file is still a template.
