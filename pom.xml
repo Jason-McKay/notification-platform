@@ -5,12 +5,14 @@
     <modelVersion>4.0.0</modelVersion>
 
     <!-- Boot 4.1, matching life-api's line rather than message-inspector's 3.5. Greenfield,
-         so there is no migration debt to trade against. 4.1.1 is the newest patch as of
-         2026-08-27; the line is still young, so bump early. -->
+         so there is no migration debt to trade against. 4.1.4 (2026-12-18) is the current
+         4.1 patch: it manages Tomcat 11.0.30 and mysql-connector-j 26.10.0, which close the
+         CVSS >= 7 findings from the first OWASP scan. The 4.2 line is a minor bump and is
+         left for a separate change. The line is still young, so bump early. -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.1</version>
+        <version>4.1.4</version>
         <relativePath/>
     </parent>
 
@@ -39,6 +41,8 @@
         <!-- GreenMail is not in the Boot BOM, so this one is pinned. It has to be the 2.x
              line: 1.x is built against javax.mail and Boot 4 is jakarta throughout. -->
         <greenmail.version>2.1.13</greenmail.version>
+        <!-- Ahead of springdoc 3.2.0's swagger-ui 5.34.0. See the dependencyManagement pin. -->
+        <swagger-ui.version>5.36.0</swagger-ui.version>
     </properties>
 
     <dependencyManagement>
@@ -55,6 +59,16 @@
                 <artifactId>greenmail-junit5</artifactId>
                 <version>${greenmail.version}</version>
                 <scope>test</scope>
+            </dependency>
+            <!-- springdoc 3.2.0 still pulls swagger-ui 5.34.0 (DOMPurify 3.4.16). 5.36.0
+                 is the newest webjar and bundles DOMPurify 3.4.17, which fixes
+                 CVE-2026-116803 and CVE-2026-116804. CVE-2026-144292 needs DOMPurify
+                 3.5.0, which no swagger-ui release ships yet. Drop this pin when
+                 springdoc manages swagger-ui >= 5.36.0. -->
+            <dependency>
+                <groupId>org.webjars</groupId>
+                <artifactId>swagger-ui</artifactId>
+                <version>${swagger-ui.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
