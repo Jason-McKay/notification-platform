@@ -101,6 +101,27 @@
                     </execution>
                 </executions>
             </plugin>
+
+            <!-- OWASP Dependency Check, the same plugin and gate as message-inspector.
+                 Declared with NO execution, so verify never runs it and a local build
+                 stays green without an NVD API key. This is a multi-module aggregator,
+                 so CI calls the aggregate goal (one report at target/) rather than check.
+                 Run it on purpose: ./mvnw dependency-check:aggregate
+                 Locally the NVD key comes from the nvd profile in ~/.m2/settings.xml;
+                 in CI from the NVD_API_KEY secret. -->
+            <plugin>
+                <groupId>org.owasp</groupId>
+                <artifactId>dependency-check-maven</artifactId>
+                <version>13.0.0</version>
+                <configuration>
+                    <nvdApiKey>${nvd.api.key}</nvdApiKey>
+                    <suppressionFiles>
+                        <suppressionFile>dependency-check-suppressions.xml</suppressionFile>
+                    </suppressionFiles>
+                    <!-- Gate on HIGH and CRITICAL (CVSS >= 7). -->
+                    <failBuildOnCVSS>7</failBuildOnCVSS>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

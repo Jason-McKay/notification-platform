@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  # Dockerfiles live in the module directories; Dependabot does not recurse from /.
+  - package-ecosystem: docker
+    directories:
+      - "/notification-api"
+      - "/notification-worker"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  # compose.yaml pins Kafka, Redis, MySQL, Mailpit, Prometheus, Grafana and curl.
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
