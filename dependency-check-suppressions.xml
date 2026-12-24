@@ -16,7 +16,7 @@
                            the feature is disabled, or the input is never attacker
                            controlled. State the assumption, because assumptions expire.
       3. NO FIX + ACCEPTED - no patched version exists and the risk is consciously taken.
-                           Prefer <until> so it comes back for review.
+                           Prefer until so it comes back for review.
 
     If a fixed version exists, upgrade instead. Do not suppress.
 
@@ -24,11 +24,72 @@
     The CSV output is the practical triage worklist.
 
     ===========================================================================
-    No scan of this classpath has been triaged yet, so there is nothing to
-    suppress. The entries message-inspector carries (log4j-api, swagger-ui,
-    jackson-databind 2.x) are not copied: add an entry only after triaging a
-    finding this scan actually reports.
+    Triaged 2026-12-24 from the first OWASP scan (run 51553514749, commit ff6031a).
+    The build gates at CVSS >= 7 (see the dependency-check-maven config in pom.xml).
+    Dispositions:
+      - tomcat-embed-core 11.0.24 (CVE-2026-65637, -65905, -65182, -68525, -65183,
+        -66422, -68569, -65927, -68763) -> FIXED, not suppressed: Boot 4.1.4 manages
+        Tomcat 11.0.30.
+      - mysql-connector-j 9.7.0 (CVE-2026-60586, -60623) -> FIXED, not suppressed:
+        Boot 4.1.4 manages mysql-connector-j 26.10.0 (also past CVE-2026-101768).
+      - swagger-ui / DOMPurify CVE-2026-116803 and CVE-2026-116804 -> FIXED, not
+        suppressed: swagger-ui is pinned to 5.36.0, which bundles DOMPurify 3.4.17.
+      - swagger-ui / DOMPurify CVE-2026-144292 -> NO FIX + ACCEPTED until 2027-03-24
+        (below). No released swagger-ui or springdoc bundles DOMPurify >= 3.5.0.
     ===========================================================================
   -->
+
+  <!--
+    DOMPurify 3.4.x bundled in swagger-ui: CVE-2026-144292.
+    Decision: NOT REACHABLE, and no fixed bundle exists yet, so NO FIX + ACCEPTED
+              until the date on this entry.
+    Reason:   Published 2026-12-03, fixed in DOMPurify 3.5.0. With SAFE_FOR_TEMPLATES
+              enabled, sanitize() can return markup whose split braces rejoin into a
+              template expression when nested forms are reparsed. A template engine
+              that then compiles that DOM runs the expression.
+              The first scan (run 51553514749) failed the CVSS >= 7 gate on this id,
+              printed as CVE-2026-144292(10.0), for pkg:javascript/DOMPurify@3.4.12 in
+              swagger-ui-bundle.js and swagger-ui-es-bundle.js inside
+              swagger-ui-5.32.11.jar (springdoc 3.1.0). The report records a RetireJS
+              finding; dependency-check scores an unscored high at 10.0.
+              swagger-ui is pinned to 5.36.0 (the newest webjar, 2026-11-23), which
+              bundles DOMPurify 3.4.17. That closes CVE-2026-116803 and
+              CVE-2026-116804. CVE-2026-144292 remains: nothing released bundles
+              3.5.0. swagger-ui master depends on DOMPurify ^3.5.0, but the newest
+              release and webjar are still 5.36.0. springdoc 3.2.0 (this app, Boot
+              4.1) ships swagger-ui 5.34.0; springdoc 3.2.1 and 3.3.1 target Boot 4.2
+              and still ship swagger-ui 5.35.1 / 5.36.0, both on DOMPurify 3.4.17.
+              The shipped swagger-ui bundle calls sanitize() from the markdown
+              renderer without SAFE_FOR_TEMPLATES. Swagger UI is served only under
+              the dev profile: the base config sets springdoc.api-docs.enabled=false
+              and springdoc.swagger-ui.enabled=false, re-enabled only in
+              application-dev.properties. In any non-dev deployment both routes 404,
+              so the bundled DOMPurify never loads in a browser.
+    Scope:    pkg:javascript/DOMPurify at 3.4.x, this CVE only. The suppression
+              schema takes one of filePath or packageUrl; the package URL names the
+              DOMPurify copy, which is narrower than every file in the swagger-ui
+              jar. 3.5 and later fall outside the regex.
+    Expires:  2027-03-24. Drop this entry once a springdoc/swagger-ui release
+              bundles DOMPurify >= 3.5.0. After this date the gate fails on its own
+              if the finding is still present.
+    Recorded: 2026-12-24, from run 51553514749. Matches the expiry on
+              Jason-McKay/message-inspector.
+  -->
+  <suppress until="2027-03-24Z">
+    <notes><![CDATA[
+      CVE-2026-144292, DOMPurify before 3.5.0, bundled in the swagger-ui webjar
+      (springdoc 3.2.0 with swagger-ui pinned to 5.36.0, which bundles DOMPurify
+      3.4.17). NOT REACHABLE: the bypass needs sanitize() with SAFE_FOR_TEMPLATES
+      and a template engine compiling the reparsed output. swagger-ui's markdown
+      sanitizer does not set SAFE_FOR_TEMPLATES. Swagger UI is dev-profile only.
+      NO FIX yet (checked 2026-12-24): the newest swagger-ui release and webjar
+      are 5.36.0 (2026-11-23) with DOMPurify 3.4.17. springdoc 3.2.1 / 3.3.1
+      target Boot 4.2 and still ship swagger-ui 5.35.1 / 5.36.0. Scoped to
+      pkg:javascript/DOMPurify@3.4.* and this CVE only. Expires 2027-03-24.
+      Scan: actions/runs/51553514749, RetireJS finding printed as 10.0.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:javascript/DOMPurify@3\.4\.\d+$</packageUrl>
+    <vulnerabilityName>CVE-2026-144292</vulnerabilityName>
+  </suppress>
 
 </suppressions>

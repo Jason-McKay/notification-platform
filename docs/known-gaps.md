@@ -99,4 +99,6 @@ text below says "this file", it means `CLAUDE.md` as it stood when the passage w
   `dependency-check-suppressions.xml`). It is not bound to `verify`, so a local build
   stays offline. `.github/workflows/security.yml` runs `dependency-check:aggregate`
   weekly and on demand and needs the `NVD_API_KEY` repository secret. The first scan
-  has not been triaged yet, so the suppressions file is still a template.
+  (run 51553514749) is triaged: Tomcat and mysql-connector-j are fixed by Boot 4.1.4,
+  swagger-ui is pinned to 5.36.0, and CVE-2026-144292 (DOMPurify bundled in Swagger UI,
+  no 3.5.0 release yet) is suppressed until 2027-03-24.
