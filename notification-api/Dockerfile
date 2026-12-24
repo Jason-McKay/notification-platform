@@ -24,7 +24,7 @@ COPY notification-api/src notification-api/src
 RUN mvn -B -q -pl notification-api -am clean package -DskipTests
 
 # ---- runtime stage -----------------------------------------------------------
-FROM eclipse-temurin:21-jre AS runtime
+FROM eclipse-temurin:25-jre AS runtime
 WORKDIR /app
 
 # Run as a non-root user rather than the image default.
