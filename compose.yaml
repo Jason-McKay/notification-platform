@@ -138,7 +138,7 @@ services:
   # /actuator/prometheus take the read scope, and dev tokens last an hour. Compose only --
   # a real deployment needs a credential from an identity provider (ADR 0007).
   scrape-token:
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.24.0
     container_name: np-scrape-token
     # Root only to write into the named volume, whose mount point Docker creates root-owned.
     user: "0"
