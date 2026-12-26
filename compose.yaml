@@ -162,7 +162,7 @@ services:
       start_period: 120s
 
   prometheus:
-    image: prom/prometheus:v3.15.1
+    image: prom/prometheus:v3.17.0
     container_name: np-prometheus
     depends_on:
       scrape-token:
