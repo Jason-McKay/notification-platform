@@ -5,7 +5,7 @@
 #   docker build -f notification-worker/Dockerfile .
 
 # ---- build stage -------------------------------------------------------------
-FROM maven:3.9.9-eclipse-temurin-21 AS build
+FROM maven:3.10.2-eclipse-temurin-27 AS build
 WORKDIR /build
 
 # Poms first, so the dependency layer is cached unless a pom changes. ALL of them: the
