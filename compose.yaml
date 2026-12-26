@@ -183,7 +183,7 @@ services:
   # The datasource and the dashboard are provisioned from observability/grafana, and UI edits
   # are refused, so the committed JSON is the dashboard. Nothing else is kept: no data volume.
   grafana:
-    image: grafana/grafana:13.3.0
+    image: grafana/grafana:13.4.0
     container_name: np-grafana
     depends_on:
       prometheus:
