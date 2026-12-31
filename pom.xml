@@ -40,7 +40,7 @@
              purpose, so a parent bump carries it. -->
         <!-- GreenMail is not in the Boot BOM, so this one is pinned. It has to be the 2.x
              line: 1.x is built against javax.mail and Boot 4 is jakarta throughout. -->
-        <greenmail.version>2.1.13</greenmail.version>
+        <greenmail.version>2.1.19</greenmail.version>
         <!-- Ahead of springdoc 3.2.0's swagger-ui 5.34.0. See the dependencyManagement pin. -->
         <swagger-ui.version>5.36.0</swagger-ui.version>
     </properties>
